@@ -2254,6 +2254,80 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_nil holding.account_provider_id, "Holding should be detached from provider after unlink"
   end
 
+  test "a partially shared member sees only their account and no private sync details on a Pluggy card" do
+    item = pluggy_items(:one)
+    shared, unshared = link_two_accounts_to(item) do |connection, index|
+      connection.pluggy_accounts.create!(
+        pluggy_account_id: "pluggy-shared-#{index}", name: "Pluggy #{index}", currency: "USD"
+      )
+    end
+    item.syncs.create!(status: "completed", sync_stats: {
+      "tx_seen" => 1, "tx_skipped" => 1,
+      "skip_details" => [ { "name" => "Private Pluggy transaction", "reason" => "excluded", "account_name" => unshared.name } ]
+    })
+
+    sign_in users(:family_member)
+    get accounts_url
+
+    assert_response :success
+    assert_select "##{dom_id(item)}", count: 1
+    assert_select "turbo-frame##{dom_id(shared)}", count: 1
+    assert_select "turbo-frame##{dom_id(unshared)}", count: 0
+    assert_not_includes response.body, unshared.name
+    assert_not_includes response.body, "Private Pluggy transaction"
+  end
+
+  test "an admin sees every account on a Pluggy card" do
+    shared, unshared = link_two_accounts_to(pluggy_items(:one)) do |item, index|
+      item.pluggy_accounts.create!(pluggy_account_id: "pluggy-admin-#{index}", name: "Pluggy #{index}", currency: "USD")
+    end
+
+    get accounts_url
+
+    assert_response :success
+    assert_select "turbo-frame##{dom_id(shared)}", count: 1
+    assert_select "turbo-frame##{dom_id(unshared)}", count: 1
+  end
+
+  test "index shows Pluggy-linked accounts even when they are the only accounts" do
+    # Keep the family provider-empty so the Pluggy-only case exercises the
+    # accounts page empty-state guard.
+    sign_in users(:empty)
+    family = users(:empty).family
+
+    [ IbkrItem, IndexaCapitalItem, SnaptradeItem ].each do |klass|
+      klass.where(family: family).destroy_all
+    end
+
+    pluggy_item = PluggyItem.create!(
+      family: family,
+      name: "Pluggy Connection",
+      client_id: "client-id",
+      client_secret: "client-secret"
+    )
+    pluggy_account = pluggy_item.pluggy_accounts.create!(
+      pluggy_account_id: "pa-linked-only-test",
+      name: "Linked Pluggy Acct",
+      currency: "BRL"
+    )
+    linked_account = Account.create!(
+      family: family,
+      owner: users(:empty),
+      name: "Linked Only Test Account",
+      balance: 0,
+      currency: "BRL",
+      accountable: Depository.new
+    )
+    AccountProvider.create!(account: linked_account, provider: pluggy_account)
+
+    get accounts_path
+
+    assert_response :success
+    assert_includes @response.body, "Linked Only Test Account"
+    assert_select "##{dom_id(pluggy_item)}", count: 1
+    assert_select "p", text: I18n.t("accounts.empty.no_accounts"), count: 0
+  end
+
   # Regression for #2516: the account sidebar fragment cache renders DS::* view
   # components, which Rails' ERB dependency tracker mis-parses as a bogus "Ds/D"
   # template dependency. With automatic digesting enabled that logged

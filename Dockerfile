@@ -2,6 +2,7 @@
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version and Gemfile
 ARG RUBY_VERSION=3.4.13
+FROM registry.docker.com/library/postgres:16-trixie AS postgres-client
 FROM registry.docker.com/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -12,6 +13,9 @@ WORKDIR /rails
 RUN apt-get update -qq \
     && apt-get install --no-install-recommends -y curl libvips postgresql-client libyaml-0-2 procps libjemalloc2 poppler-utils \
     && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+COPY --from=postgres-client /usr/lib/postgresql/16/bin /usr/lib/postgresql/16/bin
+ENV PATH="/usr/lib/postgresql/16/bin:${PATH}"
 
 # Set production environment
 ARG BUILD_COMMIT_SHA

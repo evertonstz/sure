@@ -9,7 +9,7 @@ This guide aims to assist new users through:
 This guide also covers the differences between **asset** and **liability** accounts, a key concept for using and understanding balances in Sure!
 
 > **Important:** Sure is evolving quickly. If you find something inaccurate while following this guide, please:
-> 
+>
 > - Ask in the [Discord](https://discord.gg/36ZGBsxYEK)
 > - Open an [issue](https://github.com/we-promise/sure/issues/new/choose)
 > - Or if you know the answer, open a [PR](https://github.com/we-promise/sure/compare)!
@@ -42,6 +42,7 @@ When you arrive at the main dashboard, showing **No accounts yet**, you're all s
 > - [**Monobank**](../providers/monobank.md) (Ukrainian cards and jars)
 > - [**Fio banka**](../providers/fio.md) (Czech bank)
 > - [**Redbark**](../providers/redbark.md) (Australian banks)
+> - [**Pluggy**](/docs/onboarding/pluggy.md) — Latin America
 > - [**Up**](https://up.com.au/) (Australian bank)
 > - [**Akahu**](https://www.akahu.nz/) (New Zealand banks)
 > - [**CoinStats**](https://coinstats.app/) (beta, crypto)
