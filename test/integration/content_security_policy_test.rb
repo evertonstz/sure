@@ -52,6 +52,18 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     ActionController::Base.perform_caching, ActionController::Base.cache_store = original
   end
 
+  test "allows the Pluggy widget without weakening the script policy" do
+    get new_session_url
+
+    assert_includes csp_directive("script-src"), "https://cdn.pluggy.ai"
+    assert_includes csp_directive("frame-src"), "https://connect.pluggy.ai"
+    [ "https:", "*", "'unsafe-inline'", "'unsafe-eval'" ].each do |source|
+      assert_not_includes csp_directive("script-src").split, source
+    end
+    assert_includes csp_directive("object-src"), "'none'"
+    assert_includes csp_directive("frame-ancestors"), "'self'"
+  end
+
   test "allows every Plaid API host whatever environment PLAID_ENV names" do
     # The effective Plaid environment can come from Settings > Providers or
     # PLAID_EU_ENV, so the policy must not depend on PLAID_ENV alone.
