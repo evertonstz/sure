@@ -155,7 +155,8 @@ export default class extends Controller {
       // nothing" with no visible feedback. init() returns
       // componentInstance.render(container).catch(...) (see PluggyConnect SDK),
       // so awaiting it threads the rejection into this try/catch.
-      await this._handler.init();
+      // Keep the widget inside the native drawer dialog and its top layer.
+      await this._handler.init(this.element);
     } catch (error) {
       // Without this catch a waitForPluggy() rejection (CDN blocked/timeout)
       // or a PluggyConnect() throw becomes an unhandled promise rejection —
